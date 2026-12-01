@@ -7,7 +7,7 @@
 ## Overview
 Single-photon (SPAD) cameras capture thousands of binary frames per second, where each pixel only records whether a photon arrived during the exposure — a single frame is meaningless, and a clean image only emerges from aligning and merging a burst. We tested whether history-rejection heuristics from real-time temporal anti-aliasing (TAA) in game engines — neighborhood clamping, motion-adaptive blending — improve classical align-and-merge reconstruction of single-photon bursts, especially under fast motion and disocclusion. We evaluate on the Single Photon Challenge benchmark (co-organized by Prof. Gupta's lab), comparing our TAA-augmented pipeline against naive averaging and hierarchical block-alignment baselines via PSNR/SSIM and a failure analysis across motion speed.
 
-**Status (final):** experiments are complete and written up on the webpage. The remaining work is the 5-minute presentation video (due Dec 8) and the final proofread of the webpage (due Dec 10). See [docs/findings/](docs/findings/) for the write-ups and [docs/presentation/](docs/presentation/) for the video script and Q&A.
+**Status (final):** experiments, the 5-minute presentation video and the written report are complete and on the webpage. The only remaining step is the final proofread of the webpage (due Dec 10). See [docs/findings/](docs/findings/) for the write-ups and [docs/presentation/](docs/presentation/) for the video script and Q&A.
 
 ## Final findings
 Protocol for every number in this section: 1,024-frame bursts, groups of 64, last-group reference, one fixed gain of 2.7 for all methods, and the same aligner and photon cube for naive averaging, aligned averaging and TAA. PSNR and SSIM are computed on full frames.
@@ -64,13 +64,13 @@ Evaluation-harness results on the same bursts (fixed gain 2.7, current aligner w
 | TAA end to end | Nov 8 | Done |
 | Motion sweeps + failure analysis | Nov 19 | Done |
 | Final evaluation + ablations | Nov 30 | Done (31 real bursts, simulated and rendered sweeps) |
-| Final presentation (5-minute pre-recorded video) | Dec 8 | Script and Q&A drafted; recording in progress |
-| Project webpage | Dec 10 | Final results, Data and Alignment, Method and Discussion added; video, Q&A and final proofread to come |
+| Final presentation (5-minute pre-recorded video) | Dec 8 | Done (video embedded on the webpage) |
+| Project webpage | Dec 10 | Final results, Data and Alignment, Method, Discussion, video and Q&A added; final proofread to come |
 
 Progress is tracked as GitHub issues grouped by these milestones.
 
 ## Webpage
-The webpage source lives in `webpage/` on `main` for reference, and GitHub Pages serves it from the `gh-pages` branch. Copy changes onto `gh-pages`; never merge `main` into `gh-pages`. The page is dated by report: Proposal (Sep 29), Mid-term (Oct 29) and Final (Nov 23). Still to come: the presentation video and the Q&A text under it.
+The webpage source lives in `webpage/` on `main` for reference, and GitHub Pages serves it from the `gh-pages` branch. Copy changes onto `gh-pages`; never merge `main` into `gh-pages`. The page is dated by report: Proposal (Sep 29), Mid-term (Oct 29) and Final (Nov 23). The final page includes the presentation video and the Q&A under it. The video file (`assets/video-presentation.mp4`) is only on `gh-pages`, not in `webpage/`, to keep the repository small.
 
 ## Key links
 - Benchmark & dataset: https://singlephotonchallenge.com/
