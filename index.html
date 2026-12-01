@@ -214,7 +214,7 @@
 <h3>Difficulties</h3>
 <ul>
 <li><strong>Reference frame.</strong> A fixed first-group reference, the natural default, makes alignment look harmful. We found this only after comparing against the ground truth at several time offsets.</li>
-<li><strong>Intensity mismatch.</strong> The ground truth is much brighter than the photon average. We currently use two rules, a per-image gain for the first table and a fixed gain of 2.7 in the harness (the <code>kitchen1</code> table under Final Results), and one rule has to be chosen and applied everywhere.</li>
+<li><strong>Intensity mismatch.</strong> The ground truth is much brighter than the photon average. The mid-term table used a per-image fitted gain. We later switched to a fixed gain of 2.7 for all methods in the final evaluation. The 2.7 is an initial estimate, not a calibrated camera response, so it may fit some scenes poorly.</li>
 <li><strong>Noise versus motion.</strong> Single binary frames cannot be aligned, and photon noise in flat regions produces apparent motion, which makes displacement an unreliable proxy for alignment error.</li>
 <li><strong>TAA tuning.</strong> Once alignment has compensated for the motion, the displacement term in our confidence discards correct frames and raises noise.</li>
 </ul>
