@@ -41,7 +41,7 @@
       <p class="authors">Adrian Gottwein &middot; Limo Kemei &middot; Jack Chen &middot; Ethan Shao</p>
       <p class="author-emails">NetIDs: gottwein &middot; kkemei &middot; zchen843 &middot; zshao46</p>
       <p class="affiliation">University of Wisconsin&ndash;Madison</p>
-      <p class="course-line">CS 566: Introduction to Computer Vision, Course Project<br>Proposal submitted September 29, 2026 &middot; Mid-term report submitted October 29, 2026 &middot; Final results added November 23, 2026 &middot; Presentation video added December 1, 2026</p>
+      <p class="course-line">CS 566: Introduction to Computer Vision, Course Project<br>Proposal submitted September 29, 2026 &middot; Mid-term report submitted October 29, 2026 &middot; Final results added November 23, 2026 &middot; Presentation video added December 1, 2026 &middot; Corrections December 3, 2026</p>
 
       <div class="abstract">
         <h2 class="abstract-label">Abstract</h2>
@@ -64,7 +64,7 @@
           <h2>Related Work</h2>
           <p><strong>Quanta burst photography</strong> (Gupta et al.) establishes the align-then-accumulate pipeline for SPAD bursts that serves as our baseline.</p>
           <p><strong>Temporal anti-aliasing.</strong> A survey of TAA techniques (Yang et al., NVIDIA, 2020) catalogs the history-rejection methods we adapt to this domain: neighborhood clamping and motion-adaptive blend weights.</p>
-          <p><strong>Single Photon Challenge.</strong> This benchmark provides the dataset and existing leaderboard submissions used for comparison in this work.</p>
+          <p><strong>Single Photon Challenge.</strong> This benchmark provides the simulated dataset and the ground truth we evaluate against. We do not compare against its leaderboard submissions: the leaderboard reports PSNR, MS-SSIM and LPIPS, while we report PSNR and SSIM on training scenes, so our numbers are not directly comparable with it.</p>
         </section>
 
         <section id="approach">
@@ -76,7 +76,7 @@
             <li>Evaluate both pipelines on held-out Single Photon Challenge training scenes and on synthetic motion sweeps generated with the visionsim simulator.</li>
             <li>Analyze where and why each method breaks down under fast motion and disocclusion.</li>
           </ol>
-          <p>Figure&nbsp;1 illustrates the per-frame mechanism of the TAA-augmented pipeline and the point at which the naive-averaging baseline diverges from it. This approach draws on course material including image alignment and transformations, RANSAC, optical flow, tracking, and the quanta computational imaging lecture.</p>
+          <p>Figure&nbsp;1 illustrates the per-frame mechanism of the TAA-augmented pipeline as proposed, and the point at which the naive-averaging baseline diverges from it. This approach draws on course material including image alignment and transformations, RANSAC, optical flow, tracking, and the quanta computational imaging lecture.</p>
 
           <figure class="diagram">
             <svg viewBox="0 0 1300 460" role="img" aria-label="Left-to-right pipeline: a binary frame is aligned and warped against the running history buffer, mismatched pixels are rejected in a TAA-style clamp, the rest is adaptively blended, and the updated history both loops back for the next frame and, after the full burst, produces the merged image. A dashed arc shows the naive-averaging baseline bypassing alignment and rejection entirely.">
@@ -153,7 +153,7 @@
 
               </g>
             </svg>
-            <figcaption><strong>Figure 1.</strong> Per frame, the TAA-augmented pipeline (solid) warps the incoming binary frame to align with the running history buffer, rejects pixels where that alignment is unreliable, and adaptively blends the rest back into the history, which feeds the next frame and, after the full burst, the final reconstruction. The naive-averaging baseline (dashed) instead accumulates every frame directly, with no alignment or rejection.</figcaption>
+            <figcaption><strong>Figure 1.</strong> Per frame, the TAA-augmented pipeline (solid) warps the incoming binary frame to align with the running history buffer, rejects pixels where that alignment is unreliable, and adaptively blends the rest back into the history, which feeds the next frame and, after the full burst, the final reconstruction. The naive-averaging baseline (dashed) instead accumulates every frame directly, with no alignment or rejection. This is the design as proposed; the implemented method (see Method) aligns averages of 64-frame groups to a fixed last-group reference, not single binary frames to the running history.</figcaption>
           </figure>
         </section>
 
@@ -199,12 +199,12 @@
 
         <section id="midterm">
 <h2>Mid-Term Report <span class="date">(Oct 29, 2026)</span></h2>
-<p>Both pipeline stages now run on real Single Photon Challenge data, and an evaluation harness reports PSNR and SSIM. Two early findings shape the rest of the project: the scene moves inside a single burst, and the ground truth is at the pose of the last frames. The mid-term table is at the end of this section; the final results are in the dated Final Results section below.</p>
+<p>Both pipeline stages now run on the Single Photon Challenge training data, and an evaluation harness reports PSNR and SSIM. Two early findings shape the rest of the project: the scene moves inside a single burst, and the ground truth is at the pose of the last frames. The mid-term table is at the end of this section; the final results are in the dated Final Results section below.</p>
 <p class="pdf-link"><a href="midterm-report.pdf">Download the mid-term report (PDF)</a></p>
 
 <h3>Progress</h3>
 <p><strong>Data and infrastructure.</strong> A loader reads the 1,024-frame bit-packed bursts with frame and crop selection, so a 2&nbsp;GB cube never has to be unpacked in full. A 1&nbsp;MB sample is committed to the repository and a 10-scene slice (about 5&nbsp;GB) is shared with the team. The full set stays on a private NAS for the final runs.</p>
-<p><strong>Alignment.</strong> Coarse-to-fine 8&times;8 block matching on a three-level pyramid, applied to group means (64 frames per group). Every method shares this aligner, so differences between methods come from the merge stage.</p>
+<p><strong>Alignment.</strong> Coarse-to-fine 8&times;8 block matching on a three-level pyramid, applied to group means (64 frames per group). Aligned averaging and TAA share this aligner, so differences between those two come from the merge stage; naive averaging does not align.</p>
 <p><strong>History validation (TAA).</strong> The warped history is clamped to the 3&times;3 neighborhood range of the incoming group and merged as a weighted mean, discounted by a confidence that falls with neighborhood disagreement and with displacement. Switching both components off recovers the aligned baseline.</p>
 <p><strong>Evaluation.</strong> <code>evaluate(reconstruction, ground_truth)</code> returns mean per-channel PSNR and SSIM. A harness runs naive, aligned and TAA pipelines (and plug-in pipelines) on a list of bursts and writes a results table and comparison figures. A report-table mode reproduces the five variants of the results table with the same scene, crop, frames and references. All 90 tests pass.</p>
 
@@ -214,7 +214,7 @@
 
 <h3>Difficulties</h3>
 <ul>
-<li><strong>Reference frame.</strong> A fixed first-group reference, the natural default, makes alignment look harmful. We found this only after comparing against the ground truth at several time offsets.</li>
+<li><strong>Reference frame.</strong> A fixed first-group reference, the natural default, makes alignment look harmful. We found this only after comparing against the ground truth at several time offsets; the challenge FAQ also states it (the ground truth corresponds to the last frame of each burst).</li>
 <li><strong>Intensity mismatch.</strong> The ground truth is much brighter than the photon average. The mid-term table used a per-image fitted gain. We later switched to a fixed gain of 2.7 for all methods in the final evaluation. The 2.7 is an initial estimate, not a calibrated camera response, so it may fit some scenes poorly.</li>
 <li><strong>Noise versus motion.</strong> Single binary frames cannot be aligned, and photon noise in flat regions produces apparent motion, which makes displacement an unreliable proxy for alignment error.</li>
 <li><strong>TAA tuning.</strong> Once alignment has compensated for the motion, the displacement term in our confidence discards correct frames and raises noise.</li>
@@ -223,7 +223,7 @@
 <h3>Changes to the proposal</h3>
 <ul>
 <li><strong>Alignment unit.</strong> Alignment runs within a burst, on groups of frames, with the last group as reference.</li>
-<li><strong>Motion sweeps.</strong> Real bursts already span roughly 2 to 20&nbsp;px of motion, so the visionsim sweeps become optional and the motion study uses real bursts binned by measured speed.</li>
+<li><strong>Motion sweeps.</strong> The challenge bursts already span roughly 2 to 20&nbsp;px of motion, so the visionsim sweeps become optional and the motion study uses challenge bursts binned by measured speed.</li>
 <li><strong>Data size.</strong> The average archive is about 2.7&nbsp;GB (133&nbsp;GB compressed in total), not 8.5&nbsp;GB as proposed.</li>
 <li><strong>Hypothesis.</strong> The initial TAA result is negative: when alignment is accurate, displacement-based rejection hurts. We now plan a confidence based on alignment residual and will report the failure analysis either way.</li>
 </ul>
@@ -255,11 +255,12 @@
 <p>This section describes what we actually used, which differs from the proposal in a few places (noted at the end).</p>
 <h3>Data</h3>
 <p>The Single Photon Challenge dataset stores each burst as a photon cube of 1,024 binary frames, 800&times;800 pixels, three colour channels, bit-packed along the width. The training scenes come with a ground-truth image; the five test scenes do not, so every number we report comes from training scenes. We measured the motion inside 100 bursts (bursts 0 and 1 of the 50 training scenes) and reconstructed 31 of them at full resolution (see Final Results). We also used one scene, <code>kitchen1</code>, for development, and two controlled sweeps with known motion: a numpy simulator and a Blender-rendered pan, each at global shifts from 0 to 40&nbsp;px over the burst.</p>
-<p>Two properties of the data shaped the protocol. First, the mean photon rate is about 0.157, so a single frame is far too noisy to align on its own; we align averages of 64-frame groups. Second, the ground truth is the scene at the <em>end</em> of the burst, so every method uses the last group as its reference. Aligning to the first group puts the result in the wrong pose and scored 1.5&nbsp;dB worse than the last-group reference on <code>kitchen1</code>.</p>
+<p>The challenge scenes are simulated, not captured with a physical SPAD camera. In this report, &ldquo;challenge bursts&rdquo; means bursts from this dataset, and &ldquo;sweeps&rdquo; means our own controlled tests with known motion. None of our results come from a physical sensor.</p>
+<p>Two properties of the data shaped the protocol. First, the mean photon rate is about 0.157, so a single frame is far too noisy to align on its own; we align averages of 64-frame groups. Second, the ground truth is the scene at the <em>end</em> of the burst, so every method uses the last group as its reference. Aligning to the first group puts the result in the wrong pose: on <code>kitchen1</code> it scored 3.1&nbsp;dB below the last-group reference and 1.5&nbsp;dB below naive averaging. The challenge FAQ states that the ground truth corresponds to the last frame of each burst; our runs confirm it.</p>
 <h3>Motion inside a burst</h3>
 <p>Scenes move during a burst, so alignment has to happen inside the burst, not just between bursts. We estimate the drift by phase correlation between averages of 256-frame windows (a global translation). Drift is mostly horizontal and varies a lot from burst to burst. The estimate is weak for most bursts: 80 of the 100 measured have a low correlation peak, so for them the measured drift indicates how much the scene moved, not a precise speed.</p>
 <h3>Alignment</h3>
-<p>All three methods (naive averaging, aligned averaging and TAA) share one aligner, so differences between them come only from how groups are merged.</p>
+<p>Aligned averaging and TAA share one aligner, so differences between them come only from how groups are merged. Naive averaging does not align; it uses the same groups, photon cube and gain.</p>
 <ul>
 <li><strong>Groups.</strong> The burst is split into consecutive groups of 64 frames. The group average is the unit that gets aligned.</li>
 <li><strong>Block matching.</strong> Each group is aligned to the reference group image with 8&times;8 blocks, coarse to fine over at most three pyramid levels. The coarse search radius is 4&nbsp;px at the coarsest level and 2&nbsp;px around the propagated estimate at finer levels. Matching minimises mean squared error on the channel average, and requires at least half of a block to overlap.</li>
@@ -270,7 +271,7 @@
 <h3>Limits of the alignment</h3>
 <ul>
 <li><strong>Motion is constant within each block</strong> and within a group. There is no model for parallax, disocclusion or motion during the 64 frames of a group.</li>
-<li><strong>Search reach is about 22&nbsp;px per axis.</strong> In a simulator check on a 128&times;128 image, widening the coarse search to reach about 38&nbsp;px changed nothing at 10 and 20&nbsp;px of motion and improved aligned PSNR by about 1&nbsp;dB at 40&nbsp;px. We kept the shipped setting for all results; the limit is small but real at the fast end.</li>
+<li><strong>Search reach is about 22&nbsp;px per axis.</strong> In the simulator on the 128&times;128 <code>kitchen1</code> image (one seed), widening the coarse search to reach about 38&nbsp;px changed nothing at 10 and 20&nbsp;px of motion and raised aligned PSNR from 22.42 to 23.46&nbsp;dB at 40&nbsp;px. With the wider search, TAA is no longer ahead at 40&nbsp;px (23.18 against 23.46&nbsp;dB). We kept the shipped setting for all results (<a href="https://github.com/1immy/cs566-project/blob/main/docs/findings/aligner-reach.md">aligner reach check</a>).</li>
 <li><strong>The ground truth is the end-of-burst pose,</strong> so reconstructions are scored against one instant, not the average over the burst.</li>
 </ul>
 <h3>Changes from the proposal</h3>
@@ -338,16 +339,16 @@
 <h3>Alignment confidence</h3>
 <p>The aligner also computes a block-match score from residual error, ambiguity and overlap. The evaluated TAA uses displacement and neighbourhood disagreement to retain history. Using the separate match score to set that weight remains untested.</p>
 <h3>Evaluation</h3>
-<p>Reconstructions are scaled by one fixed gain of 2.7, clipped to [0,1], and scored against the ground truth by PSNR and SSIM. Intervals are bootstrap 95% intervals over bursts (seeded), and paired comparisons use an exact two-sided sign test. Details and results are in Final Results.</p>
+<p>Reconstructions are scaled by one fixed gain of 2.7, clipped to [0,1], and scored against the ground truth by PSNR and SSIM (plain SSIM; the challenge leaderboard uses MS-SSIM, so the two are not comparable). Intervals are bootstrap 95% intervals over bursts (seeded), and paired comparisons use an exact two-sided sign test. Details and results are in Final Results.</p>
 <p class="pdf-link"><a href="https://github.com/1immy/cs566-project/blob/main/docs/findings/taa-history-rejection.md">TAA history rejection (repository)</a> &middot; <a href="https://github.com/1immy/cs566-project/blob/main/docs/findings/taa-component-controls.md">Component controls (repository)</a></p>
 </section>
 
 <section id="results">
 <h2>Final Results <span class="date">(Nov 23, 2026)</span></h2>
 <p>These are the final results. They replace the preliminary single-scene numbers of the mid-term checkpoint above, which used a different intensity rule.</p>
-<p>Every number below uses one protocol: 1,024-frame bursts, groups of 64, the last group as reference, one fixed gain of 2.7 for every method, and the same aligner and photon cube for naive averaging, aligned averaging and TAA. PSNR and SSIM are computed on the reconstructed frame, the full frame unless a crop is stated. The first experiment is the broad one: 31 real bursts from 29 training scenes, grouped by how far the scene moves during the burst.</p>
+<p>Every number below uses one protocol: 1,024-frame bursts, groups of 64, the last group as reference, one fixed gain of 2.7 for every method, the same photon cube for naive averaging, aligned averaging and TAA, and the same aligner for aligned averaging and TAA. PSNR and SSIM are computed on the reconstructed frame, the full frame unless a crop is stated. The first experiment is the broad one: 31 challenge bursts from 29 training scenes, grouped by how far the scene moves during the burst.</p>
 
-<h3>Real bursts, grouped by measured motion</h3>
+<h3>Challenge bursts, grouped by measured motion</h3>
 <p>We measured the drift of 100 bursts (bursts 0 and 1 of the 50 training scenes) by phase correlation between the first and last 256-frame windows, split them into slow, medium and fast thirds (edges 12.8 and 37.8&nbsp;px), and reconstructed 31 of them at full resolution, 10 or 11 per bin. Thirty were chosen as the bursts closest to each bin&rsquo;s median (distinct scenes first); the thirty-first, <code>attic</code>&nbsp;0, was run earlier and kept. Values are mean (standard deviation) over the bursts of a bin. Different bins contain different scenes, so compare methods within a row, not a method across rows.</p>
 <div style="overflow-x:auto">
 <table class="results-table" style="white-space:nowrap">
@@ -382,8 +383,8 @@
 <li><strong>Alignment beats naive averaging</strong> by 0.78&nbsp;dB PSNR and 0.092 SSIM on average. The PSNR gain rises from 0.48 to 0.80 to 1.05&nbsp;dB from slow to fast bins, while the SSIM gain falls from 0.107 to 0.065.</li>
 </ul>
 <figure class="diagram">
-<img src="assets/final-comparison-frames.jpg" alt="Six rows of real bursts, each showing ground truth, naive average, aligned average and TAA reconstructions with PSNR and SSIM under each" style="width:100%;border:1px solid var(--border);border-radius:4px;display:block">
-<figcaption><strong>Figure 2.</strong> Real bursts at full frame: ground truth, naive, aligned and TAA, with PSNR and SSIM under each. The rows are not hand-picked: in each motion bin they are the burst where TAA gains most over alignment in PSNR and the one where it loses most. <code>bathroom3</code>&nbsp;1 (fast) is the clearest TAA case: alignment leaves blocky tile artifacts and TAA is smoother, 2.1&nbsp;dB higher, although its SSIM is lower. <code>bathroom5</code>&nbsp;1 and <code>ultramodern</code>&nbsp;0 are mostly noise for every method at this photon level, and TAA is the noisier of the two aligned reconstructions. A second figure with one fixed 280&nbsp;px window per tile is in the <a href="assets/final-comparison-crops.jpg">here</a>.</figcaption>
+<img src="assets/final-comparison-frames.jpg" alt="Six rows of challenge bursts, each showing ground truth, naive average, aligned average and TAA reconstructions with PSNR and SSIM under each" style="width:100%;border:1px solid var(--border);border-radius:4px;display:block">
+<figcaption><strong>Figure 2.</strong> Challenge bursts at full frame: ground truth, naive, aligned and TAA, with PSNR and SSIM under each. The rows are not hand-picked: in each motion bin they are the burst where TAA gains most over alignment in PSNR and the one where it loses most. <code>bathroom3</code>&nbsp;1 (fast) is the clearest TAA case: alignment leaves blocky tile artifacts and TAA is smoother, 2.1&nbsp;dB higher, although its SSIM is lower. <code>bathroom5</code>&nbsp;1 and <code>ultramodern</code>&nbsp;0 are mostly noise for every method at this photon level, and TAA is the noisier of the two aligned reconstructions. A <a href="assets/final-comparison-crops.jpg">second figure</a> shows one fixed 280&nbsp;px window per tile.</figcaption>
 </figure>
 <figure class="diagram">
 <img src="assets/final-delta-by-bin.png" alt="TAA minus aligned, PSNR and SSIM, per motion bin with bootstrap intervals" style="width:100%;border:1px solid var(--border);border-radius:4px;display:block">
@@ -411,8 +412,8 @@
 </div>
 <ul>
 <li>Naive averaging collapses within a few pixels (24.7&nbsp;dB at 2&nbsp;px against 32.8&nbsp;dB static, simulated). Alignment degrades slowly and is far ahead from 2&nbsp;px on.</li>
-<li>TAA is below alignment in PSNR at every speed in the rendered sweep, and from 0 to 20&nbsp;px in the simulated one. Only at 40&nbsp;px in the simulated sweep is it ahead (23.2 against 22.4&nbsp;dB), and its SSIM is still lower there. The two sweeps disagree on that single point, so we do not read it as a result.</li>
-<li>These sweeps are single scenes and single seeds. They model only photon noise and a global translation (no disocclusion, parallax or lighting change), so they show how the methods respond to speed, not how real scenes behave.</li>
+<li>TAA is below alignment in PSNR at every speed in the rendered sweep, and from 0 to 20&nbsp;px in the simulated one. Only at 40&nbsp;px in the simulated sweep is it ahead (23.2 against 22.4&nbsp;dB), and its SSIM is still lower there. The two sweeps disagree on that single point, and with a wider aligner search TAA falls behind there too (see Limits of the alignment), so we do not read it as a result.</li>
+<li>These sweeps are single scenes and single seeds. They model only photon noise and a global translation (no disocclusion, parallax or lighting change), so they show how the methods respond to speed, not how the challenge scenes behave.</li>
 </ul>
 
 <h3>Which part of TAA matters: kitchen1 ablation</h3>
@@ -431,7 +432,7 @@
 </tbody>
 </table>
 </div>
-<p>On these crops, last-group alignment averages 1.6&nbsp;dB above naive averaging and first-group alignment averages 1.5&nbsp;dB below naive averaging. Full TAA is within 0.2&nbsp;dB of last-group alignment in PSNR on each burst.</p>
+<p>On these crops, last-group alignment averages 1.6&nbsp;dB above naive averaging and first-group alignment averages 1.5&nbsp;dB below naive averaging, so the two references are 3.1&nbsp;dB apart. Full TAA is within 0.2&nbsp;dB of last-group alignment in PSNR on each burst.</p>
 <p>A separate component study used the same three bursts and crop. Relative to aligned averaging, displacement weighting alone changed SSIM by &minus;0.0392, &minus;0.0382 and &minus;0.0299 on bursts 0, 1 and 10. Full TAA gave nearly identical losses. Clamping alone and disagreement weighting alone each slightly improved SSIM on all three. <a href="https://github.com/1immy/cs566-project/blob/main/docs/findings/assets/taa-study-full/findings.md">Full seven-method comparison and component differences</a>.</p>
 <figure class="diagram">
 <img src="assets/result-compare.png" alt="Five panels for burst 0 of kitchen1: ground truth, naive average, aligned to first group, aligned to last group, and TAA with last-group reference" style="width:100%;border:1px solid var(--border);border-radius:4px;display:block">
@@ -443,10 +444,10 @@
           <h2>Discussion <span class="date">(Nov 23, 2026)</span></h2>
           <h3>What the results show</h3>
           <ul>
-          <li><strong>The reference frame matters more than anything TAA adds.</strong> The ground truth is the pose at the end of the burst. Aligning the groups to the last group beats naive averaging by 1.6&nbsp;dB on <code>kitchen1</code>, and aligning to the first group is 1.5&nbsp;dB worse than not aligning at all.</li>
-          <li><strong>Beyond alignment, TAA history rejection gives no consistent PSNR gain and costs SSIM.</strong> Over 31 real bursts the mean PSNR difference is +0.08&nbsp;dB with an interval that spans zero, and TAA has lower SSIM than alignment on every burst.</li>
+          <li><strong>The reference frame matters more than anything TAA adds.</strong> The ground truth is the pose at the end of the burst. Aligning the groups to the last group beats naive averaging by 1.6&nbsp;dB on <code>kitchen1</code>, and aligning to the first group is 1.5&nbsp;dB worse than not aligning at all, 3.1&nbsp;dB below the last-group reference.</li>
+          <li><strong>Beyond alignment, TAA history rejection gives no consistent PSNR gain and costs SSIM.</strong> Over 31 challenge bursts the mean PSNR difference is +0.08&nbsp;dB with an interval that spans zero, and TAA has lower SSIM than alignment on every burst.</li>
           <li><strong>TAA helps on some bursts and hurts on others.</strong> It is 1 to 2&nbsp;dB ahead on three fast bursts where alignment leaves blocky artifacts (for example <code>bathroom3</code>&nbsp;1), and 1 to 2&nbsp;dB behind on very noisy ones (<code>ultramodern</code>&nbsp;0, <code>bathroom5</code>&nbsp;1). We do not have a rule that predicts which.</li>
-          <li><strong>We did not find a speed at which TAA clearly fails or clearly wins on real data.</strong> The SSIM deficit is present in every bin, and the PSNR difference stays inside its interval in every bin.</li>
+          <li><strong>We did not find a speed at which TAA clearly fails or clearly wins on the challenge bursts.</strong> The SSIM deficit is present in every bin, and the PSNR difference stays inside its interval in every bin.</li>
           </ul>
           <h3>Why, and what we did not test</h3>
           <p>The three <code>kitchen1</code> crops point to displacement weighting as the main contributor to their SSIM loss. Even a correctly registered group can have a large displacement from the reference. Discounting earlier observations in that case can leave more photon noise in the reconstruction. The 31-burst comparison evaluated only the complete methods, so it cannot attribute the wider SSIM deficit to a particular component or establish how much grain explains it.</p>
@@ -455,9 +456,18 @@
           <li><strong>Accumulation order.</strong> Ordinary aligned averaging gives the same mean for any order of the same warped groups, up to rounding. TAA clips and discounts the history produced by earlier updates, so changing their order can change the result. The mid-term last-reference runs reversed the burst. The final runs started with the same last group and then visited groups 0 through 14. The gain rule and aligner also changed, so the effect of order on quality remains unknown.</li>
           <li><strong>Measured speed is unreliable for medium and fast bursts.</strong> 26 of the 31 reconstructed bursts have a weak motion estimate, so the bins show large measured drift, not a known speed. The controlled sweeps know the speed but are one scene and one seed each, and the simulated and the rendered sweep disagree about TAA at 40&nbsp;px.</li>
           <li><strong>Small samples.</strong> Ten or eleven bursts per bin, two of 29 scenes contributing two bursts, and bootstrap intervals that are close to the range of the observed differences.</li>
-          <li><strong>One intensity rule.</strong> A fixed gain of 2.7 for every scene may fit some scenes poorly, which compresses all differences; PSNR on the real bursts is 11 to 22&nbsp;dB.</li>
-          <li><strong>Simple motion model.</strong> The sweeps model only photon noise and a global translation; real scenes also contain disocclusion, parallax and local motion.</li>
+          <li><strong>One intensity rule.</strong> A fixed gain of 2.7 for every scene may fit some scenes poorly, which compresses all differences; PSNR on the challenge bursts is 11 to 22&nbsp;dB.</li>
+          <li><strong>Simple motion model.</strong> The sweeps model only photon noise and a global translation, so they leave out disocclusion, parallax and local motion.</li>
+          <li><strong>Simulated data only.</strong> The challenge scenes are simulated, so no result here comes from a physical SPAD camera, and sensor effects the simulator does not model are untested.</li>
           <li><strong>Training scenes only.</strong> The five test scenes have no public ground truth, so every number comes from training scenes.</li>
+          </ul>
+          <h3>Next steps</h3>
+          <ul>
+          <li><strong>TAA without the displacement term.</strong> On <code>kitchen1</code> that term alone caused nearly all of the SSIM loss. The next run is clamping plus disagreement weighting, without the displacement term, on the 31 challenge bursts.</li>
+          <li><strong>A wider aligner search.</strong> Widening the coarse search improved the 40&nbsp;px simulated case by about 1&nbsp;dB and removed TAA's one lead. It should be rerun on the Blender sweep and the fast challenge bursts.</li>
+          <li><strong>Known motion at scale.</strong> Most measured motion estimates are weak. Rendered bursts with known motion, or a stronger motion estimate, would let the speed bins mean true speed.</li>
+          <li><strong>More bursts and a calibrated intensity rule.</strong> More bursts per bin would narrow the intervals, and a calibrated response would replace the fixed gain of 2.7.</li>
+          <li><strong>The challenge's own metrics and data.</strong> Reporting MS-SSIM and LPIPS would make our numbers comparable with the leaderboard, and real SPAD captures would test the method beyond simulation.</li>
           </ul>
         </section>
 
@@ -470,15 +480,15 @@
 <h3>Questions and answers</h3>
 <details style="margin:0.6em 0">
 <summary style="cursor:pointer;font-weight:600">Why is the ground truth at the last frame?</summary>
-<p>The ground-truth image shows the scene at the pose of the end of the burst. We found this by experiment, not from dataset documentation: aligning the groups to the first group made the result worse than naive averaging (1.5 dB worse with our fixed intensity rule, 2.2 to 2.9 dB worse with a per-image gain), and aligning to the last group made it better (1.6 dB with the fixed rule, 2.5 to 4.4 dB with a per-image gain). Our evaluation therefore aligns to the last group.</p>
+<p>The challenge FAQ states that the ground truth corresponds to the last frame of each burst. We had not read that at first and found it by experiment, which confirms it: aligning the groups to the first group made the result worse than naive averaging (1.5 dB worse with our fixed intensity rule, 2.2 to 2.9 dB worse with a per-image gain), and aligning to the last group made it better (1.6 dB with the fixed rule, 2.5 to 4.4 dB with a per-image gain), so the two references are 3.1 dB apart with the fixed rule. Our evaluation therefore aligns to the last group.</p>
 </details>
 <details style="margin:0.6em 0">
 <summary style="cursor:pointer;font-weight:600">Why does default TAA underperform plain alignment?</summary>
-<p>On the three full <code>kitchen1</code> crops, displacement weighting alone produced nearly the full TAA loss of 0.03 to 0.04 in SSIM. A group can move far from the reference and still align accurately, yet the displacement term reduces the weight retained from earlier groups. Across the 31 real bursts, full TAA had lower SSIM on every burst (&minus;0.073 on average) and no consistent PSNR advantage (+0.08&nbsp;dB, interval &minus;0.18 to +0.34). We tested individual components only on the development data.</p>
+<p>On the three full <code>kitchen1</code> crops, displacement weighting alone produced nearly the full TAA loss of 0.03 to 0.04 in SSIM. A group can move far from the reference and still align accurately, yet the displacement term reduces the weight retained from earlier groups. Across the 31 challenge bursts, full TAA had lower SSIM on every burst (&minus;0.073 on average) and no consistent PSNR advantage (+0.08&nbsp;dB, interval &minus;0.18 to +0.34). We tested individual components only on the development data.</p>
 </details>
 <details style="margin:0.6em 0">
 <summary style="cursor:pointer;font-weight:600">Why does TAA lose in SSIM?</summary>
-<p>On all 31 real bursts TAA has lower SSIM than alignment, by 0.073 on average. Our guess is that it keeps more grain, which SSIM penalises more than PSNR. We did not test that. The zoomed crops in the video illustrate the grain; they are not a measurement.</p>
+<p>On all 31 challenge bursts TAA has lower SSIM than alignment, by 0.073 on average. Our guess is that it keeps more grain, which SSIM penalises more than PSNR. We did not test that. The zoomed crops in the video illustrate the grain; they are not a measurement.</p>
 </details>
 <details style="margin:0.6em 0">
 <summary style="cursor:pointer;font-weight:600">How does gain matching affect PSNR?</summary>
@@ -498,7 +508,7 @@
 </details>
 <details style="margin:0.6em 0">
 <summary style="cursor:pointer;font-weight:600">How reliable is the motion-speed measure?</summary>
-<p>Only partly. For 26 of the 31 reconstructed bursts the phase-correlation peak is below 0.05, and every burst with a good peak has a measured drift under about 19 px. The speed we report for medium and fast bursts is large measured drift, which may be real but coarsely measured, or partly noise. This is why we do not claim how TAA behaves as a function of true speed on real data.</p>
+<p>Only partly. For 26 of the 31 reconstructed bursts the phase-correlation peak is below 0.05, and every burst with a good peak has a measured drift under about 19 px. The speed we report for medium and fast bursts is large measured drift, which may be real but coarsely measured, or partly noise. This is why we do not claim how TAA behaves as a function of true speed on the challenge data.</p>
 </details>
 <details style="margin:0.6em 0">
 <summary style="cursor:pointer;font-weight:600">How were the 31 bursts chosen?</summary>
@@ -506,25 +516,29 @@
 </details>
 <details style="margin:0.6em 0">
 <summary style="cursor:pointer;font-weight:600">Why groups of 64 frames?</summary>
-<p>A single binary frame cannot be aligned, so the aligner works on averages of groups of frames. We used 64 for every final result (16 groups per 1,024-frame burst). We did not sweep the group size on real bursts, so we cannot say that 64 is the best choice.</p>
+<p>A single binary frame cannot be aligned, so the aligner works on averages of groups of frames. We used 64 for every final result (16 groups per 1,024-frame burst). We did not sweep the group size on the challenge bursts, so we cannot say that 64 is the best choice.</p>
 </details>
 <details style="margin:0.6em 0">
 <summary style="cursor:pointer;font-weight:600">Did you test on the five held-out test scenes?</summary>
 <p>No. Their ground truth is not public, so every number comes from the 50 training scenes, of which we reconstructed 29.</p>
+</details>
+<details style="margin:0.6em 0">
+<summary style="cursor:pointer;font-weight:600">Is the data from a real SPAD camera?</summary>
+<p>No. The Single Photon Challenge scenes are simulated, and so are our two controlled sweeps. We call the dataset bursts &ldquo;challenge bursts&rdquo; to separate them from the sweeps, whose motion we set ourselves. Our conclusions are about simulated photon data; we did not test a physical sensor.</p>
 </details>
         </section>
 
         <section id="code">
           <h2>Code</h2>
           <p>Source code: <a href="https://github.com/1immy/cs566-project">GitHub repository</a></p>
-          <p>Downloadable scripts and executables are available in the repository's <code>src/</code> directory.</p>
+          <p>The source code is in the repository's <code>src/</code> directory and the scripts that produce every result are in <code>scripts/</code>; the README lists how to run them.</p>
         </section>
       </div>
 
     </main>
 
     <footer>
-      <p>CS 566, Fall 2026 &middot; Last updated: November 23, 2026</p>
+      <p>CS 566, Fall 2026 &middot; Last updated: December 3, 2026</p>
     </footer>
 
   </div>
