@@ -1,6 +1,6 @@
 # Motion bins, resumable full-scale runs and failure analysis (issues #23, #24, #25)
 
-Status: **run on the real training scenes (31 bursts).** Results and caveats are in the last section. A synthetic run of the same pipeline is in [synthetic-sweep.md](synthetic-sweep.md).
+Status: **run on the challenge training scenes (31 bursts).** Results and caveats are in the last section. A synthetic run of the same pipeline is in [synthetic-sweep.md](synthetic-sweep.md).
 
 In the commands below, replace `DATA_ROOT` with the folder that holds one sub-folder per scene (for example the `train` folder, or the shared Drive slice). Only small text and PNG outputs are written; raw data is never copied.
 
@@ -14,7 +14,7 @@ python scripts/bin_scenes_by_motion.py --data-root DATA_ROOT --bursts 0 1 --per-
 - Writes `results/motion_bins/motion.csv` (one row per burst) and `results/motion_bins/bins.json` (edges, counts, every burst's bin, and the selected set: `--per-bin` bursts per bin, closest to the bin median, distinct scenes first). Bursts with a correlation peak below 0.05 are listed as unreliable.
 - Resumable: bursts already in `motion.csv` are not measured again.
 
-The result of the run is in "Real-data results" below.
+The result of the run is in "Challenge-data results" below.
 
 ## 2. Full-resolution runs (issue #24)
 ```
@@ -36,7 +36,7 @@ python scripts/analyze_motion_bins.py --results results/full_scale --bins result
 ## Tests
 `python -m unittest discover -s tests`. The new tests build small scenes in the real on-disk format and check the binning, the skip and retry behaviour of the runner, and the analysis.
 
-## Real-data results
+## Challenge-data results
 Run on `train` (the NAS data, 50 scenes): bursts 0 and 1 of every scene were measured (100 bursts), then 31 were reconstructed at full resolution (1024 frames, group size 64, last-group reference, fixed gain 2.7). The 31 are the selection of `--per-bin 10` (30 bursts: closest to each bin's median, distinct scenes first) plus `attic` 0, which was run by mistake with `--all-planned` before that flag was stopped. It is a real finished run, so it is included, which makes the medium bin n = 11. An earlier pass with `--per-bin 3` (9 bursts plus `attic` 0 and 1) is a subset of these 31 and is not reported separately.
 
 **Bins.** Tertile edges on measured drift: 12.77 px and 37.82 px. Counts over all 100 bursts: 33 slow, 33 medium, 34 fast. Measured drift ranges from 0.9 to 106 px. Plots are in `docs/findings/figures/`.
@@ -99,7 +99,7 @@ Run on `train` (the NAS data, 50 scenes): bursts 0 and 1 of every scene were mea
 - TAA and alignment are indistinguishable in mean PSNR in every bin: all three intervals include zero.
 - TAA has lower SSIM than alignment in every bin, and every interval excludes zero. The deficit is -0.056, -0.070 and -0.092 from slow to fast. The slow and fast intervals overlap, so "it grows with speed" is suggestive, not established. It is of the same size as the 0.03 to 0.04 in the kitchen1 harness.
 - Per-burst results are very uneven in the fast bin: TAA is ahead of alignment by 1.0 to 2.1 dB on three bursts (bathroom3 1, bedroom2 1, bathtime 1), behind by 2.0 dB on one (ultramodern 0) and within about 0.5 dB on the other six. The medium bin has bursts at +1.11 (barbershop 1) and -1.35 (bathroom5 1). The fast-bin mean of +0.29 dB is the product of these swings and its interval spans zero.
-- Alignment over naive averaging: PSNR gain 0.47, 0.80 and 1.05 dB from slow to fast, so it grows with measured drift; SSIM gain goes the other way (0.107, 0.102, 0.065). The earlier 11-burst pass looked flat and I read it as noise; with 31 bursts the PSNR gain does rise, which fits the measured speed carrying some real information.
+- Alignment over naive averaging: PSNR gain 0.48, 0.80 and 1.05 dB from slow to fast, so it grows with measured drift; SSIM gain goes the other way (0.107, 0.102, 0.065). The earlier 11-burst pass looked flat and I read it as noise; with 31 bursts the PSNR gain does rise, which fits the measured speed carrying some real information.
 
 **What it does not support.**
 - A statement about true speed. The measure is weak for medium and fast bursts, and the alignment gain is far smaller than in the synthetic sweeps, where naive averaging collapses within 2 px. Either most of this motion is not whole-frame translation, or the measured drift is partly noise, or the per-scene content differences dominate.

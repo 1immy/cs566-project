@@ -46,7 +46,7 @@ class FinalResultsTests(unittest.TestCase):
                 table.main(["--per-burst", source, "--out", out])
             with open(out, encoding="utf-8") as file:
                 text = file.read()
-            self.assertIn("12 real bursts from 10 scenes", text)
+            self.assertIn("12 challenge bursts from 10 scenes", text)
             self.assertIn("| all | 12 |", text)
             self.assertIn("Exact sign test", text)
             self.assertTrue(os.path.isfile(os.path.join(root, "final.csv")))
