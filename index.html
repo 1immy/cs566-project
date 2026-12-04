@@ -280,19 +280,63 @@
 
 <section id="final-method">
 <h2>Method <span class="date">(Nov 23, 2026)</span></h2>
-<p>Figure 1 above shows the pipeline. This section gives the final form of the method as implemented. Aligned averaging is the control: it uses the same groups, aligner, reference and cube as TAA, and TAA with both history-rejection ingredients turned off reproduces it.</p>
-<h3>Per group</h3>
-<ol>
-<li>Take the next group of 64 frames and average it.</li>
-<li>Align that group to the fixed reference group image, so the new group and the running history share coordinates. The aligner also returns the motion (dy, dx) of every block.</li>
-<li>Clamp the history to the neighbourhood of the new group: for each pixel and channel, the history is limited to the minimum and maximum of the surrounding 3&times;3 pixels of the warped group, widened by 0.05.</li>
-<li>Compute a per-pixel retention confidence and blend: the more the history disagrees with the new group, or the further the pixel moved, the less weight the history keeps.</li>
-</ol>
-<p>The history starts as the reference group. The retention confidence is <code>c = exp(&minus;d/0.1) / (1 + |motion|/8)</code>, where <code>d</code> is how far the history lies outside the clamp bounds and <code>|motion|</code> is the displacement in pixels. Pixels with invalid warps keep their history and weight unchanged.</p>
-<h3>Parameters</h3>
-<p>Neighbourhood radius 1, clamp margin 0.05, rejection scale 0.1, motion scale 8&nbsp;px. Clamping and the adaptive blend can be switched off independently, which is how we ran the component controls on <code>kitchen1</code>.</p>
-<h3>What is not implemented</h3>
-<p>The motion term uses displacement as a proxy for unreliability. A confidence from the match residual of each block was designed and is available in the aligner, but is not part of the evaluated TAA. We do not test it here.</p>
+<p>Figure 1 in the proposal shows the original design. In the final evaluation, TAA and aligned averaging use the same groups of 64 binary frames and the same fixed alignment reference. The mean of group 15 (frames 960&ndash;1023) defines the reference image and initializes the history. The initial weight is the reference group's frame count, 64 at every pixel in these runs. Groups 0 through 14 then update the history in chronological order.</p>
+<figure class="diagram">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 326" style="max-width:30rem" role="img" aria-labelledby="taa-update-title taa-update-desc">
+    <title id="taa-update-title">Final TAA update for a 1,024-frame burst</title>
+    <desc id="taa-update-desc">Each of groups 0 through 14 is averaged and warped to the fixed group 15 mean. Group 15 also seeds the history and its weight. Each merge passes updated history and weight to the next merge. The last merge produces the reconstruction.</desc>
+    <defs>
+      <marker id="taa-update-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M0 0 L10 5 L0 10 Z" fill="currentColor"/>
+      </marker>
+    </defs>
+    <g fill="none" stroke="currentColor" stroke-width="1.6">
+      <rect x="6" y="6" width="184" height="58" rx="6"/>
+      <rect x="234" y="6" width="184" height="58" rx="6"/>
+      <rect x="6" y="110" width="184" height="56" rx="6"/>
+      <rect x="234" y="110" width="184" height="56" rx="6"/>
+      <rect x="74" y="209" width="252" height="55" rx="6" stroke="#7a1e1e"/>
+      <g marker-end="url(#taa-update-arrow)">
+        <path d="M72 64 V108"/>
+        <path d="M260 64 V85 H150 V108"/>
+        <path d="M326 64 V108"/>
+        <path d="M100 166 V207"/>
+        <path d="M298 166 V207"/>
+        <path d="M291 264 V293 H400 V236 H328"/>
+        <path d="M155 264 V297"/>
+      </g>
+    </g>
+    <g fill="currentColor" text-anchor="middle" font-family="var(--sans)" font-size="18">
+      <text x="98" y="31" font-weight="600">Groups 0 to 14</text>
+      <text x="98" y="52">64-frame means</text>
+      <text x="326" y="31" font-weight="600">Group 15 mean</text>
+      <text x="326" y="52">Fixed reference</text>
+      <text x="98" y="143" font-weight="600">Align and warp</text>
+      <text x="326" y="135" font-weight="600">Seed history</text>
+      <text x="326" y="156">Weight = 64</text>
+      <text x="200" y="233" fill="#7a1e1e" font-weight="600">Clamp and blend</text>
+      <text x="200" y="254">Update history and weight</text>
+      <text x="345" y="282">Next group</text>
+      <text x="155" y="320">Final reconstruction</text>
+    </g>
+  </svg>
+  <figcaption><strong>Final TAA update.</strong> Alignment always uses the group 15 mean. Only the accumulated colour and weight feed back into the next merge.</figcaption>
+</figure>
+<h3>Per-pixel update</h3>
+<p>At update <code>t</code>, the aligner returns a warped group mean <code>F<sub>t</sub></code> and a backward displacement <code>m<sub>t</sub> = (dy, dx)</code> on the reference grid. Its Euclidean length measures the sampling offset in pixels relative to that reference. The weighting uses this distance directly, without converting it to a speed.</p>
+<p>For each RGB channel, take the minimum and maximum of the valid pixels in a 3&times;3 neighbourhood of <code>F<sub>t</sub></code> (radius 1). Truncate the neighbourhood at image edges, expand its bounds by 0.05 on each side, and clip them to [0,1]. Clipping the previous history <code>H<sub>t&minus;1</sub></code> to those bounds gives <code>C<sub>t</sub></code>. The largest change across channels determines the disagreement.</p>
+<p><code>d<sub>t</sub> = max<sub>k &isin; RGB</sub> |H<sub>t&minus;1,k</sub> &minus; C<sub>t,k</sub>|</code><br>
+<code>c<sub>t</sub> = exp(&minus;d<sub>t</sub> / 0.1) / (1 + &#x2016;m<sub>t</sub>&#x2016;<sub>2</sub> / 8)</code></p>
+<p>The confidence <code>c<sub>t</sub></code> is the fraction of the previous weight <code>W<sub>t&minus;1</sub></code> retained by this heuristic. We did not calibrate it against alignment correctness. Full TAA retains weight <code>R<sub>t</sub></code> and adds the current group's actual frame count <code>n<sub>t</sub></code>, including for a short group. At each valid pixel the update is</p>
+<p><code>R<sub>t</sub> = c<sub>t</sub> W<sub>t&minus;1</sub></code><br>
+<code>W<sub>t</sub> = R<sub>t</sub> + n<sub>t</sub></code><br>
+<code>H<sub>t</sub> = (R<sub>t</sub> C<sub>t</sub> + n<sub>t</sub> F<sub>t</sub>) / W<sub>t</sub></code></p>
+<p>The history colour thus enters the blend with coefficient <code>R<sub>t</sub> / W<sub>t</sub></code>. If any RGB channel or either displacement component is nonfinite, the pixel is excluded from neighbourhood bounds and its update is skipped. It keeps its history and weight and returns zero confidence. At a valid pixel, zero retention gives the full weight to the current group. With a single group the reference mean is the reconstruction.</p>
+<h3>Component controls</h3>
+<p><code>clamp</code> selects the history colour used in the blend. Turning it off uses the original history while still allowing disagreement to be measured against the clipped value. The <code>disagreement_weighting</code> and <code>motion_weighting</code> switches independently enable the exponential and displacement factors in the confidence equation. A disabled factor contributes 1, and <code>adaptive=False</code> disables both.</p>
+<p>In the <code>kitchen1</code> study, <em>clamp only</em> clipped colour with ordinary frame-count weighting. <em>Blend only</em> used displacement weighting and <em>confidence only</em> used disagreement weighting, both with the original history colour. Full TAA used all three components. The disabled control (<code>clamp=False</code>, <code>adaptive=False</code>) reproduced aligned averaging within float32 rounding.</p>
+<h3>Alignment confidence</h3>
+<p>The aligner also computes a block-match score from residual error, ambiguity and overlap. The evaluated TAA uses displacement and neighbourhood disagreement to retain history. Using the separate match score to set that weight remains untested.</p>
 <h3>Evaluation</h3>
 <p>Reconstructions are scaled by one fixed gain of 2.7, clipped to [0,1], and scored against the ground truth by PSNR and SSIM. Intervals are bootstrap 95% intervals over bursts (seeded), and paired comparisons use an exact two-sided sign test. Details and results are in Final Results.</p>
 <p class="pdf-link"><a href="https://github.com/1immy/cs566-project/blob/main/docs/findings/taa-history-rejection.md">TAA history rejection (repository)</a> &middot; <a href="https://github.com/1immy/cs566-project/blob/main/docs/findings/taa-component-controls.md">Component controls (repository)</a></p>
@@ -387,7 +431,8 @@
 </tbody>
 </table>
 </div>
-<p>Aligning to the last group, which is the pose of the ground truth, is 1.6&nbsp;dB better than naive averaging on average, and aligning to the first group is 1.5&nbsp;dB worse. Neighbourhood clamping alone matches alignment; the full TAA configuration is within 0.2&nbsp;dB in PSNR and about 0.04 lower in SSIM, the same pattern as the broad result above.</p>
+<p>On these crops, last-group alignment averages 1.6&nbsp;dB above naive averaging and first-group alignment averages 1.5&nbsp;dB below naive averaging. Full TAA is within 0.2&nbsp;dB of last-group alignment in PSNR on each burst.</p>
+<p>A separate component study used the same three bursts and crop. Relative to aligned averaging, displacement weighting alone changed SSIM by &minus;0.0392, &minus;0.0382 and &minus;0.0299 on bursts 0, 1 and 10. Full TAA gave nearly identical losses. Clamping alone and disagreement weighting alone each slightly improved SSIM on all three. <a href="https://github.com/1immy/cs566-project/blob/main/docs/findings/assets/taa-study-full/findings.md">Full seven-method comparison and component differences</a>.</p>
 <figure class="diagram">
 <img src="assets/result-compare.png" alt="Five panels for burst 0 of kitchen1: ground truth, naive average, aligned to first group, aligned to last group, and TAA with last-group reference" style="width:100%;border:1px solid var(--border);border-radius:4px;display:block">
 <figcaption><strong>Figure 4.</strong> Burst 0 of <code>kitchen1</code>. Naive averaging blurs the moving scene. Aligning to the first group is sharp but offset from the ground truth. Aligning to the last group matches it, with visible photon noise. Default TAA (also last-group reference) is noisier still.</figcaption>
@@ -404,9 +449,10 @@
           <li><strong>We did not find a speed at which TAA clearly fails or clearly wins on real data.</strong> The SSIM deficit is present in every bin, and the PSNR difference stays inside its interval in every bin.</li>
           </ul>
           <h3>Why, and what we did not test</h3>
-          <p>The mid-term result was that a displacement-based confidence discards correct frames once alignment has compensated the motion, so history rejection removes information it should keep; the component controls on <code>kitchen1</code> are consistent with that (clamping alone matches alignment, the full configuration does not). We think a second reason is that TAA retains more grain than plain averaging of aligned groups, which SSIM penalises more than PSNR does, and it would explain why TAA can look cleaner to the eye and still score lower in SSIM. We did not test this. A confidence based on the alignment residual, planned at mid-term, was not implemented or evaluated in this project.</p>
+          <p>The three <code>kitchen1</code> crops point to displacement weighting as the main contributor to their SSIM loss. Even a correctly registered group can have a large displacement from the reference. Discounting earlier observations in that case can leave more photon noise in the reconstruction. The 31-burst comparison evaluated only the complete methods, so it cannot attribute the wider SSIM deficit to a particular component or establish how much grain explains it.</p>
           <h3>Limits</h3>
           <ul>
+          <li><strong>Accumulation order.</strong> Ordinary aligned averaging gives the same mean for any order of the same warped groups, up to rounding. TAA clips and discounts the history produced by earlier updates, so changing their order can change the result. The mid-term last-reference runs reversed the burst. The final runs started with the same last group and then visited groups 0 through 14. The gain rule and aligner also changed, so the effect of order on quality remains unknown.</li>
           <li><strong>Measured speed is unreliable for medium and fast bursts.</strong> 26 of the 31 reconstructed bursts have a weak motion estimate, so the bins show large measured drift, not a known speed. The controlled sweeps know the speed but are one scene and one seed each, and the simulated and the rendered sweep disagree about TAA at 40&nbsp;px.</li>
           <li><strong>Small samples.</strong> Ten or eleven bursts per bin, two of 29 scenes contributing two bursts, and bootstrap intervals that are close to the range of the observed differences.</li>
           <li><strong>One intensity rule.</strong> A fixed gain of 2.7 for every scene may fit some scenes poorly, which compresses all differences; PSNR on the real bursts is 11 to 22&nbsp;dB.</li>
@@ -428,7 +474,7 @@
 </details>
 <details style="margin:0.6em 0">
 <summary style="cursor:pointer;font-weight:600">Why does default TAA underperform plain alignment?</summary>
-<p>After alignment has compensated for the motion, a large displacement no longer means a bad pixel, but our confidence still treats it that way and discards frames that were fine. Clamping alone matches alignment (16.38 dB against 16.37 dB on <code>kitchen1</code>); the full configuration is within 0.2 dB in PSNR and about 0.04 lower in SSIM. Across 31 real bursts, TAA has no consistent PSNR difference from alignment (+0.08 dB, interval from -0.18 to +0.34) and lower SSIM on every burst (-0.073 on average). We think part of the SSIM gap is grain that TAA keeps; we did not test that.</p>
+<p>On the three full <code>kitchen1</code> crops, displacement weighting alone produced nearly the full TAA loss of 0.03 to 0.04 in SSIM. A group can move far from the reference and still align accurately, yet the displacement term reduces the weight retained from earlier groups. Across the 31 real bursts, full TAA had lower SSIM on every burst (&minus;0.073 on average) and no consistent PSNR advantage (+0.08&nbsp;dB, interval &minus;0.18 to +0.34). We tested individual components only on the development data.</p>
 </details>
 <details style="margin:0.6em 0">
 <summary style="cursor:pointer;font-weight:600">Why does TAA lose in SSIM?</summary>
@@ -436,11 +482,11 @@
 </details>
 <details style="margin:0.6em 0">
 <summary style="cursor:pointer;font-weight:600">How does gain matching affect PSNR?</summary>
-<p>The ground truth is much brighter than the photon average, so a reconstruction has to be scaled before PSNR. The mid-term report fitted one gain per image, which flatters every method (for example, 19.7 dB for last-group alignment on <code>kitchen1</code>) and made TAA look 1.0 to 3.8 dB worse than alignment. The final evaluation uses one fixed gain of 2.7 for every image and method (16.3 dB for the same case), which is stricter, comparable across scenes, and shows TAA within 0.2 dB of alignment. We changed the gain rule and the aligner (which gained sub-pixel refinement) at the same time, and did not separate their effects, so we cannot say how much of the smaller TAA gap each one explains.</p>
+<p>The mid-term report fitted a gain to each reconstruction. For example, last-group alignment scored 19.7&nbsp;dB on <code>kitchen1</code> burst 0. The final protocol applied the same gain of 2.7 to every reconstruction and scored 16.3&nbsp;dB for that case. The TAA gap relative to last-group alignment narrowed from losses of 1.0 to 3.8&nbsp;dB to differences within 0.2&nbsp;dB on the three crops. Sub-pixel alignment and the TAA update order also changed. These runs do not isolate how much of the change came from gain.</p>
 </details>
 <details style="margin:0.6em 0">
 <summary style="cursor:pointer;font-weight:600">What does the residual-based confidence change?</summary>
-<p>It was planned at mid-term: replace the displacement term with a confidence based on how well the aligned history matches the new frame, which addresses the failure above. We did not implement or evaluate it, so we have no result for it. We would expect it to stop the confidence from discarding well-aligned frames, but that is a hypothesis.</p>
+<p>The aligner provides a score for how well a block in the current group matches the fixed reference. At mid-term we proposed using match quality in place of displacement magnitude when weighting TAA history. The final TAA runs used the displacement term, so the effect of that replacement on reconstruction quality remains unknown.</p>
 </details>
 <details style="margin:0.6em 0">
 <summary style="cursor:pointer;font-weight:600">Why are the PSNR values so low (11 to 22 dB)?</summary>
