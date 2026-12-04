@@ -95,6 +95,11 @@ def _block_confidence(source, reference, y, x, height, width, offset, error, can
     return float(np.clip(separation * agreement * coverage, 0, 1))
 
 
+# Search radius in pixels at the coarsest pyramid level. With three levels the
+# reach is about 4*4 + 2*2 + 2 = 22 px per axis; see docs/findings/aligner-reach.md.
+COARSE_SEARCH_RADIUS = 4
+
+
 def _downsample(image):
     """Average 2x2 cells, retaining odd edges through edge padding."""
     image = np.pad(image, ((0, image.shape[0] % 2),
@@ -116,7 +121,7 @@ def _match(source, reference):
         h, w = fixed.shape
         if field is None:
             prediction = np.zeros((h, w, 2), dtype=np.float32)
-            radius = 4
+            radius = COARSE_SEARCH_RADIUS
         else:
             prediction = np.repeat(np.repeat(field, 2, axis=0), 2, axis=1)[:h, :w] * 2
             radius = 2

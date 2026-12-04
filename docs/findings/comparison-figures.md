@@ -1,6 +1,6 @@
 # Final comparison figures: naive vs aligned vs TAA (issue #30)
 
-Two figures for the slides and the webpage, both from real full-scale bursts (1024 frames, groups of 64, last-group reference, fixed gain 2.7). Rebuild with:
+Two figures for the slides and the webpage, both from full-scale challenge bursts (1024 frames, groups of 64, last-group reference, fixed gain 2.7). Rebuild with:
 
 ```
 python scripts/make_comparison_figures.py --results results/full_scale --per-burst results/motion_analysis/real/per_burst.csv --out docs/findings/figures

@@ -10,9 +10,9 @@ Single-photon (SPAD) cameras capture thousands of binary frames per second, wher
 **Status (final):** experiments, the 5-minute presentation video and the written report are complete and on the webpage. The only remaining step is the final proofread of the webpage (due Dec 10). See [docs/findings/](docs/findings/) for the write-ups and [docs/presentation/](docs/presentation/) for the video script and Q&A.
 
 ## Final findings
-Protocol for every number in this section: 1,024-frame bursts, groups of 64, last-group reference, one fixed gain of 2.7 for all methods, and the same aligner and photon cube for naive averaging, aligned averaging and TAA. PSNR and SSIM are computed on full frames.
+Protocol for every number in this section: 1,024-frame bursts, groups of 64, last-group reference, one fixed gain of 2.7 for all methods, the same photon cube for naive averaging, aligned averaging and TAA, and the same aligner for aligned averaging and TAA (naive averaging does not align). PSNR and SSIM are computed on full frames (plain SSIM; the challenge leaderboard uses MS-SSIM, so our values are not comparable with it).
 
-**Real data.** 31 bursts from 29 training scenes, grouped into slow, medium and fast thirds by measured drift (edges 12.8 and 37.8 px). Mean (standard deviation) over bursts:
+**Challenge data.** The Single Photon Challenge scenes are simulated, not captured with a physical SPAD camera; we call its bursts "challenge bursts" and our own known-motion tests "sweeps". 31 bursts from 29 training scenes, grouped into slow, medium and fast thirds by measured drift (edges 12.8 and 37.8 px). Mean (standard deviation) over bursts:
 
 | Motion bin | n | PSNR naive | PSNR aligned | PSNR TAA | SSIM naive | SSIM aligned | SSIM TAA |
 |---|---:|---|---|---|---|---|---|
@@ -24,8 +24,8 @@ Protocol for every number in this section: 1,024-frame bursts, groups of 64, las
 - **Alignment beats naive averaging, and the gain grows with motion:** +0.48 dB (slow), +0.80 dB (medium), +1.05 dB (fast); +0.78 dB overall [95% bootstrap interval +0.55, +1.03].
 - **TAA history rejection adds no consistent PSNR gain over alignment:** +0.08 dB overall [-0.18, +0.34]; TAA is better on 14 of 31 bursts and worse on 17 (exact sign test p = 0.72).
 - **TAA costs SSIM:** lower than aligned on all 31 bursts (-0.073 on average, p < 0.001).
-- **Reference choice matters more than TAA:** the ground truth is the pose at the end of the burst, so aligning to the last group beats aligning to the first by 1.5 dB or more on `kitchen1`.
-- **Controlled sweeps (known motion, one scene, one seed):** alignment holds up to about 20 px of global motion in both the numpy simulator and the Blender-rendered pan; TAA tracks alignment, slightly below it at most speeds ([docs/findings/synthetic-sweep.md](docs/findings/synthetic-sweep.md)).
+- **Reference choice matters more than TAA:** the ground truth is the pose at the end of the burst, as the challenge FAQ states and our runs confirm. On `kitchen1` (fixed-gain harness) aligning to the last group beats aligning to the first by 3.1 dB, and the first-group reference is 1.5 dB worse than not aligning at all.
+- **Controlled sweeps (known motion, one scene, one seed):** alignment holds up to about 20 px of global motion in both the numpy simulator and the Blender-rendered pan; TAA tracks alignment, slightly below it at most speeds ([docs/findings/synthetic-sweep.md](docs/findings/synthetic-sweep.md)). The aligner's reach is about 22 px per axis; a wider search changes nothing at 10 and 20 px and gains about 1 dB at 40 px ([docs/findings/aligner-reach.md](docs/findings/aligner-reach.md)).
 
 Caveats: the measured drift is unreliable for most bursts (26 of the 31 have a weak motion estimate), so the bins mean "large measured drift", not a known speed; samples are small (10 to 11 bursts per bin); one fixed gain may fit some scenes poorly; training scenes only (the 5 test scenes have no public ground truth). Full tables, sign tests and figures: [docs/findings/final-results.md](docs/findings/final-results.md), [docs/findings/comparison-figures.md](docs/findings/comparison-figures.md), [docs/findings/motion-bins.md](docs/findings/motion-bins.md).
 
@@ -63,7 +63,7 @@ Evaluation-harness results on the same bursts (fixed gain 2.7, current aligner w
 | Mid-term report | Oct 29 | Submitted |
 | TAA end to end | Nov 8 | Done |
 | Motion sweeps + failure analysis | Nov 19 | Done |
-| Final evaluation + ablations | Nov 30 | Done (31 real bursts, simulated and rendered sweeps) |
+| Final evaluation + ablations | Nov 30 | Done (31 challenge bursts, simulated and rendered sweeps) |
 | Final presentation (5-minute pre-recorded video) | Dec 8 | Done (video embedded on the webpage) |
 | Project webpage | Dec 10 | Final results, Data and Alignment, Method, Discussion, video and Q&A added; final proofread to come |
 
@@ -97,7 +97,7 @@ cs566-project/
 ├── scripts/                  # run_full_scale, bin_scenes_by_motion, analyze_motion_bins,
 │   │                         # final_results_table, make_comparison_figures, sweeps, ...
 │   └── blender/              # pan scene generation and frame rendering
-├── tests/                    # unit tests (131)
+├── tests/                    # unit tests (133)
 ├── data/samples/             # ~1 MB committed sample; full data is not in the repo
 ├── results/                  # small outputs only
 └── webpage/                  # copy of the site; served from gh-pages
@@ -108,13 +108,13 @@ cs566-project/
 git clone https://github.com/1immy/cs566-project.git
 cd cs566-project
 pip install -r requirements.txt
-python3 -m unittest discover -s tests          # 131 tests
+python3 -m unittest discover -s tests          # 133 tests
 python3 scripts/run_sample_baselines.py        # naive and aligned baselines on the sample
 python3 scripts/run_sample_taa.py              # TAA on the sample
 ```
 On Windows, one test (`test_taa_study`) needs symlink permission and errors unless Developer Mode is on; the rest pass.
 
-The full dataset (about 425 GB) stays on a private NAS and is not in the repo. A 10-scene slice is shared with the team via Drive (link in CONTRIBUTING.md). The real-data results above were produced with `scripts/bin_scenes_by_motion.py` and `scripts/run_full_scale.py` on the full training set; see [docs/findings/motion-bins.md](docs/findings/motion-bins.md).
+The full dataset (about 425 GB) stays on a private NAS and is not in the repo. A 10-scene slice is shared with the team via Drive (link in CONTRIBUTING.md). The challenge-burst results above were produced with `scripts/bin_scenes_by_motion.py` and `scripts/run_full_scale.py` on the full training set; see [docs/findings/motion-bins.md](docs/findings/motion-bins.md).
 
 ## Team roles
 - Limo Kemei: Track 1, Data & Infra (dataset, burst loader, synthetic sweeps, repo/webpage)
