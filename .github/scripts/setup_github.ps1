@@ -1,6 +1,6 @@
 # One-time GitHub setup: labels, milestones, starter issues.
 # Needs the GitHub CLI signed in as a repo admin:  gh auth login
-# Run from the repo root:  powershell -File scripts/setup_github.ps1
+# Run from the repo root:  powershell -File .github/scripts/setup_github.ps1
 $repo = "1immy/cs566-project"
 
 # GitHub usernames (all four are repo collaborators).

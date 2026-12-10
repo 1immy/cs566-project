@@ -1,13 +1,15 @@
-# CS 566 Final Project — Temporal Anti-Aliasing for Single-Photon Reconstruction
+# CS 566 Final Project: Temporal Anti-Aliasing for Single-Photon Reconstruction
 
 **Team:** Adrian Gottwein (gottwein@wisc.edu), Limo Kemei (kkemei@wisc.edu), Jack Chen (zchen843@wisc.edu), Ethan Shao (zshao46@wisc.edu)
 **Course:** CS 566 Introduction to Computer Vision, Fall 2026 (Prof. Mohit Gupta)
-**Project webpage:** https://1immy.github.io/cs566-project/
+**Project webpage:** https://1immy.github.io/cs566-project/ (includes the 5-minute presentation video)
 
 ## Overview
-Single-photon (SPAD) cameras capture thousands of binary frames per second, where each pixel only records whether a photon arrived during the exposure — a single frame is meaningless, and a clean image only emerges from aligning and merging a burst. We tested whether history-rejection heuristics from real-time temporal anti-aliasing (TAA) in game engines — neighborhood clamping, motion-adaptive blending — improve classical align-and-merge reconstruction of single-photon bursts, especially under fast motion and disocclusion. We evaluate on the Single Photon Challenge benchmark (co-organized by Prof. Gupta's lab), comparing our TAA-augmented pipeline against naive averaging and hierarchical block-alignment baselines via PSNR/SSIM and a failure analysis across motion speed.
+Single-photon (SPAD) cameras capture thousands of binary frames per second, and each pixel only records whether a photon arrived. A single frame is almost pure noise; a clean image only emerges from aligning and merging a burst. We tested whether the history-rejection heuristics of real-time temporal anti-aliasing (TAA), namely neighbourhood clamping and motion-adaptive blending, improve classical align-and-merge reconstruction of single-photon bursts, especially under fast motion. We evaluate on the simulated training scenes of the Single Photon Challenge (co-organized by Prof. Gupta's lab), comparing TAA against naive averaging and aligned averaging by PSNR and SSIM, with a failure analysis across motion speed.
 
-**Status (final):** experiments, the 5-minute presentation video and the written report are complete and on the webpage. The only remaining step is the final proofread of the webpage (due Dec 10). See [docs/findings/](docs/findings/) for the write-ups and [docs/presentation/](docs/presentation/) for the video script and Q&A.
+**Status: complete.** The 5-minute pre-recorded presentation was shown in class on December 8, 2026, and the webpage was finalized on December 9, 2026. The submitted version of this repository is tagged `final`, and the webpage is not changed after the December 10 deadline. See [docs/findings/](docs/findings/) for the write-ups and [docs/presentation/](docs/presentation/) for the video script and Q&A.
+
+The only question at the presentation came from Prof. Gupta, who asked whether we would like to evaluate the method on real SPAD captures from his lab. That would be follow-up work outside the course; see [Next steps](#next-steps).
 
 ## Final findings
 Protocol for every number in this section: 1,024-frame bursts, groups of 64, last-group reference, one fixed gain of 2.7 for all methods, the same photon cube for naive averaging, aligned averaging and TAA, and the same aligner for aligned averaging and TAA (naive averaging does not align). PSNR and SSIM are computed on full frames (plain SSIM; the challenge leaderboard uses MS-SSIM, so our values are not comparable with it).
@@ -28,6 +30,14 @@ Protocol for every number in this section: 1,024-frame bursts, groups of 64, las
 - **Controlled sweeps (known motion, one scene, one seed):** alignment holds up to about 20 px of global motion in both the numpy simulator and the Blender-rendered pan; TAA tracks alignment, slightly below it at most speeds ([docs/findings/synthetic-sweep.md](docs/findings/synthetic-sweep.md)). The aligner's reach is about 22 px per axis; a wider search changes nothing at 10 and 20 px and gains about 1 dB at 40 px ([docs/findings/aligner-reach.md](docs/findings/aligner-reach.md)).
 
 Caveats: the measured drift is unreliable for most bursts (26 of the 31 have a weak motion estimate), so the bins mean "large measured drift", not a known speed; samples are small (10 to 11 bursts per bin); one fixed gain may fit some scenes poorly; training scenes only (the 5 test scenes have no public ground truth). Full tables, sign tests and figures: [docs/findings/final-results.md](docs/findings/final-results.md), [docs/findings/comparison-figures.md](docs/findings/comparison-figures.md), [docs/findings/motion-bins.md](docs/findings/motion-bins.md).
+
+## Next steps
+These follow from the results and limits above. None of them has been run.
+- **TAA without the displacement term, on the 31 challenge bursts.** On `kitchen1` that term alone caused nearly all of TAA's SSIM loss ([docs/findings/taa-study.md](docs/findings/taa-study.md)).
+- **A wider aligner search** on the Blender sweep and the fast challenge bursts ([docs/findings/aligner-reach.md](docs/findings/aligner-reach.md)).
+- **Known motion at scale.** Rendered bursts with known motion, or a stronger motion estimate, so the speed bins mean true speed.
+- **More bursts per bin and a calibrated intensity rule** in place of the fixed gain of 2.7.
+- **Real SPAD captures and the challenge's own metrics** (MS-SSIM, LPIPS). Real data would need hot-pixel and dark-count handling, and, for scenes without ground truth, a static long-exposure reference or a visual comparison.
 
 ## Mid-term findings
 These were preliminary, single-scene numbers. The final results above replace them. Gain-matched PSNR (dB) on `kitchen1`, bursts 0 / 1 / 10, 300x304 crop, all 1,024 frames, groups of 64. One scene, no held-out data: indicative, not a benchmark.
@@ -64,13 +74,13 @@ Evaluation-harness results on the same bursts (fixed gain 2.7, current aligner w
 | TAA end to end | Nov 8 | Done |
 | Motion sweeps + failure analysis | Nov 19 | Done |
 | Final evaluation + ablations | Nov 30 | Done (31 challenge bursts, simulated and rendered sweeps) |
-| Final presentation (5-minute pre-recorded video) | Dec 8 | Done (video embedded on the webpage) |
-| Project webpage | Dec 10 | Final results, Data and Alignment, Method, Discussion, video and Q&A added; final proofread to come |
+| Final presentation (5-minute pre-recorded video) | Dec 8 | Presented in class; video on the webpage |
+| Project webpage | Dec 10 | Final (December 9), frozen |
 
-Progress is tracked as GitHub issues grouped by these milestones.
+Progress was tracked as GitHub issues grouped by these milestones; all are closed.
 
 ## Webpage
-The webpage source lives in `webpage/` on `main` for reference, and GitHub Pages serves it from the `gh-pages` branch. Copy changes onto `gh-pages`; never merge `main` into `gh-pages`. The page is dated by report: Proposal (Sep 29), Mid-term (Oct 29) and Final (Nov 23). The final page includes the presentation video and the Q&A under it. The video file (`assets/video-presentation.mp4`) is only on `gh-pages`, not in `webpage/`, to keep the repository small.
+The webpage source lives in `webpage/` on `main` for reference, and GitHub Pages serves it from the `gh-pages` branch. Copy changes onto `gh-pages`; never merge `main` into `gh-pages`. The page is dated by report: Proposal (Sep 29), Mid-term (Oct 29), Final (Nov 23) and Presentation (Dec 1). The final page includes the presentation video and the Q&A under it. The video file (`assets/video-presentation.mp4`) is only on `gh-pages`, not in `webpage/`, to keep the repository small.
 
 ## Key links
 - Benchmark & dataset: https://singlephotonchallenge.com/
@@ -91,15 +101,18 @@ cs566-project/
 │   ├── alignment.py          # align_warp, aligned_average (Track 2)
 │   ├── baseline.py           # baseline runners
 │   ├── taa.py                # reject_and_blend, reconstruct_taa (Track 3)
+│   ├── evaluation.py         # PSNR/SSIM harness and fixed intensity rule (Track 4)
+│   ├── motion_study.py       # reconstruct and score the three methods per burst
 │   ├── motion.py             # burst motion measure (phase correlation)
 │   ├── synthetic.py          # numpy motion-sweep simulator
 │   └── rendered.py           # Blender-rendered sweep loader and burst sampling
 ├── scripts/                  # run_full_scale, bin_scenes_by_motion, analyze_motion_bins,
 │   │                         # final_results_table, make_comparison_figures, sweeps, ...
 │   └── blender/              # pan scene generation and frame rendering
+├── .github/                  # issue and PR templates; scripts/ holds the issue-setup helpers
 ├── tests/                    # unit tests (133)
 ├── data/samples/             # ~1 MB committed sample; full data is not in the repo
-├── results/                  # small outputs only
+├── results/                  # small outputs only (sample runs, sweeps, per-burst final results)
 └── webpage/                  # copy of the site; served from gh-pages
 ```
 
@@ -120,6 +133,6 @@ The full dataset (about 425 GB) stays on a private NAS and is not in the repo. A
 - Limo Kemei: Track 1, Data & Infra (dataset, burst loader, synthetic sweeps, repo/webpage)
 - Ethan Shao: Track 2, Alignment backbone (`align_warp`, naive-averaging merge)
 - Adrian Gottwein: Track 3, TAA history rejection (clamping, adaptive blend, confidence map)
-- Jack Chen: Track 4, Evaluation & analysis (PSNR/SSIM, motion-speed sweep, ablations); also supporting Track 3 or 4
+- Jack Chen: Track 4, Evaluation & analysis (PSNR/SSIM harness, motion-speed analysis, ablations)
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the interfaces and dependencies between tracks.
