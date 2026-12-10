@@ -1,6 +1,6 @@
 # One-off: switch the existing slides/rehearsal issues to the pre-recorded video plan, then add the new video issues.
-# Preview:  powershell -ExecutionPolicy Bypass -File scripts/setup_issues_video.ps1
-# Apply:    powershell -ExecutionPolicy Bypass -File scripts/setup_issues_video.ps1 -Apply
+# Preview:  powershell -ExecutionPolicy Bypass -File .github/scripts/setup_issues_video.ps1
+# Apply:    powershell -ExecutionPolicy Bypass -File .github/scripts/setup_issues_video.ps1 -Apply
 param([switch]$Apply)
 $repo = "1immy/cs566-project"
 $renames = @{

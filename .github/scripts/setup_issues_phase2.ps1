@@ -1,6 +1,6 @@
 # Rest-of-semester milestones and issues. Safe to re-run: skips anything that already exists.
-# Preview (creates nothing):   powershell -ExecutionPolicy Bypass -File scripts/setup_issues_phase2.ps1
-# Create for real:             powershell -ExecutionPolicy Bypass -File scripts/setup_issues_phase2.ps1 -Apply
+# Preview (creates nothing):   powershell -ExecutionPolicy Bypass -File .github/scripts/setup_issues_phase2.ps1
+# Create for real:             powershell -ExecutionPolicy Bypass -File .github/scripts/setup_issues_phase2.ps1 -Apply
 param([switch]$Apply)
 $repo = "1immy/cs566-project"
 $limo = "1immy"; $ethan = "zshao46"; $adrian = "xLuckySe7en"; $jack = "JC637W"

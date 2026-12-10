@@ -24,3 +24,10 @@ results/issue20/
 .DS_Store
 .vscode/
 .idea/
+
+# Large full-scale outputs and logs stay on the NAS (see AI-CONTEXT.md section 10).
+results/full_scale/
+results/motion_bins/
+results/rendered_sweep/
+logs/
+*.log

@@ -2,8 +2,10 @@
 
 Read this first if you are an AI assistant (Claude Code, Codex, Copilot, Cursor, etc.) working in this repo. `CLAUDE.md` and `AGENTS.md` point here. Humans: this is also a fair one-page summary of the project.
 
+**Status (December 9, 2026): the project is complete.** It was presented on December 8, the webpage was finalized on December 9 and is frozen after December 10, and the submitted state of `main` is tagged `final`. Do not change `gh-pages` or `main`. Any follow-up work (for example, evaluation on real SPAD captures) goes on a new branch.
+
 ## 1. Project in one paragraph
-Course project for CS 566 Introduction to Computer Vision (UW-Madison, Fall 2026, Prof. Mohit Gupta). Title: **Temporal Anti-Aliasing for Single-Photon Reconstruction.** SPAD cameras output bursts of binary frames, and a clean image only appears after aligning and merging a whole burst (quanta burst photography). We test whether history-rejection heuristics from real-time temporal anti-aliasing (TAA), namely **neighborhood clamping** and **motion-adaptive blending**, improve classical align-and-merge reconstruction, especially under fast motion and disocclusion. We compare a TAA-augmented pipeline against two baselines (naive averaging, hierarchical block alignment) on the Single Photon Challenge data. The contribution is an interpretable classical method with a rigorous failure analysis, not a state-of-the-art claim against neural methods. Goal for the team: earn an A. Grading is on the reports, presentation and webpage, so clear, honest, reproducible results matter more than clever code.
+Course project for CS 566 Introduction to Computer Vision (UW-Madison, Fall 2026, Prof. Mohit Gupta). Title: **Temporal Anti-Aliasing for Single-Photon Reconstruction.** SPAD cameras output bursts of binary frames, and a clean image only appears after aligning and merging a whole burst (quanta burst photography). We test whether history-rejection heuristics from real-time temporal anti-aliasing (TAA), namely **neighborhood clamping** and **motion-adaptive blending**, improve classical align-and-merge reconstruction, especially under fast motion. We compare a TAA-augmented pipeline against two baselines (naive averaging, hierarchical block alignment) on the Single Photon Challenge data, which is simulated. The contribution is an interpretable classical method with a rigorous failure analysis, not a state-of-the-art claim against neural methods. Goal for the team: earn an A. Grading is on the reports, presentation and webpage, so clear, honest, reproducible results matter more than clever code.
 
 Links: webpage https://1immy.github.io/cs566-project/ , repo https://github.com/1immy/cs566-project , benchmark https://singlephotonchallenge.com/ , proposal source in `docs/proposal.tex`.
 
@@ -27,7 +29,6 @@ Jack may also help on Track 3 or 4. Work on the track of the person you are assi
 | 9 | Nov 20 - Nov 30 | Final evaluation, ablations |
 | 10 | Dec 1 - Dec 10 | Final presentation and final webpage (freeze Dec 10). The presentation is a 5-minute pre-recorded video, shown in class on Tue Dec 8 (video script by Dec 1, recorded by Dec 4, uploaded and embedded on the webpage by Dec 5, Q&A text on the webpage) |
 
-The team is behind the Weeks 3-4 target, so the mid-term needs a working baseline, a TAA prototype and a comparison on small data, even if rough. When in doubt, prefer something that runs end to end over something polished.
 
 ## 4. Fixed interfaces (do not change signatures without agreement)
 ```python
@@ -55,8 +56,8 @@ Each track can build against stubs (identity warp, pass-through blend) so nobody
 ## 6. Repo layout and branches
 ```
 docs/        proposal.tex, proposal_latex.pdf, proposal.md
-src/         implementation (burst_io.py so far)
-scripts/     make_sample.py, setup_github.ps1
+src/         implementation (loader, alignment, TAA, evaluation, motion, sweeps)
+scripts/     experiment and figure scripts; .github/scripts/ holds the issue-setup helpers
 data/        gitignored except data/samples/
 results/     outputs (mp4, large files ignored)
 webpage/     site source on main; synced to gh-pages by copy
@@ -88,10 +89,9 @@ Do:
 Open PRs into `develop` from `feature/...`, with the template in `.github/pull_request_template.md`. One logical change per PR, linked to an issue, with one teammate tagged for a quick review. PRs to `main` only for milestone releases.
 
 ## 9. Evaluation protocol (what the report will claim)
-PSNR and SSIM against ground truth on held-out training scenes, for: naive averaging, block-alignment baseline, TAA-augmented pipeline. Failure analysis versus motion speed using visionsim sweeps. Ablations in Weeks 9: which TAA ingredient (clamp, adaptive blend, confidence map) helps most. Fallback if the leaderboard no longer accepts submissions: held-out training scenes only. Framing: interpretable classical method with rigorous failure analysis.
+As run: PSNR and SSIM against ground truth on 31 training-scene bursts, for naive averaging, aligned averaging and TAA, with one fixed gain of 2.7 and a last-group reference. Failure analysis versus motion using measured-motion bins plus a numpy and a Blender-rendered sweep. Component ablations on `kitchen1`. No leaderboard submission (the leaderboard uses PSNR, MS-SSIM and LPIPS on test scenes). Results: `docs/findings/final-results.md`. Framing: interpretable classical method with rigorous failure analysis.
 
 ## 10. Known loose ends
-- The proposal's Data section says about 8.5 GB per chunk; the real average is about 2.7 GB per zip. Fix in the final report, not the submitted proposal.
-- `README.md` milestone table still shows the mid-term as "Not started".
-- Code style section of `CONTRIBUTING.md` is still "WIP".
-- `main` is documented as PR-only but currently accepts direct pushes from the owner.
+- The proposal's Data section says about 8.5 GB per chunk; the real average is about 2.7 GB per zip. The submitted proposal is left as handed in.
+- `main` is documented as PR-only but accepts direct pushes from the owner.
+- The raw outputs of the full-scale runs (`results/full_scale/`, `results/motion_bins/`, `results/rendered_sweep/`) are kept on the NAS, not in the repo; only the per-burst summary (`results/motion_analysis/real/`) is committed.

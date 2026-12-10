@@ -1,5 +1,7 @@
 # Contributing
 
+> **The project is complete** (presented December 8, 2026; webpage frozen after December 10; submitted state tagged `final`). This file documents how the team worked. Follow-up work goes on a new branch; do not change `main` or `gh-pages`.
+
 ## Task split
 Four tracks, split along the pipeline's natural seams (see `docs/proposal.tex` Figure 1). Pick one by commenting your name next to it in the group chat, or editing this file directly and opening a PR.
 
